@@ -177,6 +177,58 @@ const noteResultCount = document.querySelector("#noteResultCount");
 const filterButtons = Array.from(document.querySelectorAll(".filter-button"));
 const showAllNotesButton = document.querySelector("#showAllNotesButton");
 
+/* 첫 방문 기본 노트: 저장 키가 아직 없을 때만 1회 등록합니다.
+   사용자가 노트를 모두 삭제한 경우에도 다시 생성되지 않습니다. */
+function seedInitialNotes() {
+    try {
+        if (localStorage.getItem(DAILY_NOTES_KEY) !== null) return;
+    } catch (error) {
+        console.error("기본 노트 등록 여부를 확인하지 못했습니다.", error);
+        return;
+    }
+
+    const initialNotes = [
+        {
+            id: "harunote-default-js-events",
+            title: "JavaScript 이벤트와 이벤트 처리",
+            subject: "JavaScript",
+            date: "2026-11-30",
+            sections: [
+                { title: "이벤트란?", content: "이벤트는 사용자의 클릭, 키보드 입력, 마우스 이동 등 웹 페이지에서 발생하는 동작을 의미합니다." },
+                { title: "이벤트 리스너", content: "addEventListener()를 사용하면 특정 요소에서 발생하는 이벤트를 감지하고 원하는 함수를 실행할 수 있습니다." },
+                { title: "이벤트 객체", content: "이벤트 핸들러는 event 객체를 전달받을 수 있습니다. event.target으로 이벤트가 발생한 요소를 확인하고 preventDefault()로 기본 동작을 막을 수 있습니다." },
+                { title: "활용 예시", content: "버튼 클릭 시 안내 문구를 표시하거나 입력값을 검사하는 등 사용자 조작에 따른 화면 변화를 구현할 수 있습니다." }
+            ]
+        },
+        {
+            id: "harunote-default-accessibility",
+            title: "웹 접근성과 시맨틱 HTML",
+            subject: "HTML / 웹 접근성",
+            date: "2026-11-30",
+            sections: [
+                { title: "웹 접근성의 의미", content: "웹 접근성은 다양한 환경과 능력을 가진 사용자가 웹 콘텐츠와 기능을 이용할 수 있도록 만드는 것을 의미합니다." },
+                { title: "시맨틱 HTML", content: "header, nav, main, section, article, footer 등 의미에 맞는 요소를 사용하면 문서 구조를 이해하기 쉬워집니다." },
+                { title: "키보드 접근", content: "마우스 없이 Tab과 Shift+Tab으로 이동하고 Enter 또는 Space로 조작할 수 있어야 합니다. 초점 위치도 시각적으로 구분해야 합니다." },
+                { title: "명확한 이름과 상태", content: "버튼은 기능을 알 수 있는 이름을 사용하고, 펼침 상태 등은 aria-expanded와 같은 속성으로 보조기술에 전달할 수 있습니다." }
+            ]
+        },
+        {
+            id: "harunote-default-ui-components",
+            title: "UI 컴포넌트와 상태 관리",
+            subject: "UI/UX 프로그래밍",
+            date: "2026-11-30",
+            sections: [
+                { title: "UI 컴포넌트", content: "모달, 아코디언, 탭처럼 특정 목적과 동작을 가진 화면 요소를 UI 컴포넌트라고 합니다." },
+                { title: "사용자 조작과 상태 변화", content: "버튼 클릭이나 키보드 조작에 따라 컴포넌트가 열리고 닫히거나 선택 항목과 표시 내용이 바뀌도록 구현합니다." },
+                { title: "상태 표시", content: "현재 상태는 문구와 스타일로 구분하고, aria-expanded 또는 aria-selected 등의 속성으로도 전달할 수 있습니다." },
+                { title: "재사용 가능한 구조", content: "공통 디자인은 CSS 클래스로 정리하고 반복 동작은 JavaScript 함수나 공통 이벤트 처리 방식으로 구성하면 유지보수가 쉬워집니다." }
+            ]
+        }
+    ];
+
+    writeStorage(DAILY_NOTES_KEY, JSON.stringify(initialNotes));
+}
+
 function readNotes() {
     const daily = JSON.parse(readStorage(DAILY_NOTES_KEY, "[]"));
     const legacy = JSON.parse(readStorage(LEGACY_NOTES_KEY, "[]"));
@@ -221,16 +273,58 @@ function deleteNote(note) {
     }
 }
 
+const deleteNoteDialog = document.querySelector("#deleteNoteDialog");
+const deleteTargetTitle = document.querySelector("#deleteTargetTitle");
+const cancelDeleteButton = document.querySelector("#cancelDeleteButton");
+const confirmDeleteButton = document.querySelector("#confirmDeleteButton");
+let pendingDeleteNote = null;
+let lastDeleteTrigger = null;
+
+function openDeleteDialog(note, trigger) {
+    if (!deleteNoteDialog || typeof deleteNoteDialog.showModal !== "function") {
+        if (window.confirm(`'${note.title || "제목 없는 노트"}'을(를) 삭제할까요?`)) deleteNote(note);
+        return;
+    }
+    pendingDeleteNote = note;
+    lastDeleteTrigger = trigger;
+    if (deleteTargetTitle) deleteTargetTitle.textContent = `삭제할 노트: ${note.title || "제목 없는 노트"}`;
+    deleteNoteDialog.showModal();
+    confirmDeleteButton?.focus();
+}
+
+function closeDeleteDialog() {
+    if (deleteNoteDialog?.open) deleteNoteDialog.close();
+    pendingDeleteNote = null;
+    lastDeleteTrigger?.focus();
+}
+
+if (cancelDeleteButton) cancelDeleteButton.addEventListener("click", closeDeleteDialog);
+if (confirmDeleteButton) {
+    confirmDeleteButton.addEventListener("click", () => {
+        if (pendingDeleteNote) deleteNote(pendingDeleteNote);
+        if (deleteNoteDialog?.open) deleteNoteDialog.close();
+        pendingDeleteNote = null;
+        lastDeleteTrigger = null;
+    });
+}
+if (deleteNoteDialog) {
+    deleteNoteDialog.addEventListener("click", (event) => {
+        if (event.target === deleteNoteDialog) closeDeleteDialog();
+    });
+    deleteNoteDialog.addEventListener("close", () => {
+        if (lastDeleteTrigger?.isConnected) lastDeleteTrigger.focus();
+        lastDeleteTrigger = null;
+        pendingDeleteNote = null;
+    });
+}
+
 function createDeleteButton(note) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "note-delete-button";
+    button.className = "note-delete-button button-danger";
     button.textContent = "노트 삭제";
-    button.setAttribute("aria-label", `${note.title || "제목 없는 노트"} 삭제`);
-    button.addEventListener("click", () => {
-        const confirmed = window.confirm(`'${note.title || "제목 없는 노트"}'을(를) 삭제할까요?`);
-        if (confirmed) deleteNote(note);
-    });
+    button.setAttribute("aria-label", `${note.title || "제목 없는 노트"} 삭제 확인 창 열기`);
+    button.addEventListener("click", () => openDeleteDialog(note, button));
     return button;
 }
 
@@ -324,6 +418,23 @@ if (showAllNotesButton) {
     });
 }
 
+/* 아코디언: 버튼의 aria-expanded와 패널 표시 상태를 함께 변경 */
+function setAccordionOpen(button, isOpen) {
+    const panelId = button.getAttribute("aria-controls");
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!panel) return;
+    button.setAttribute("aria-expanded", String(isOpen));
+    panel.hidden = !isOpen;
+    button.closest(".accordion-item")?.classList.toggle("is-open", isOpen);
+}
+
+document.querySelectorAll(".accordion-trigger").forEach((button) => {
+    button.addEventListener("click", () => {
+        const isOpen = button.getAttribute("aria-expanded") === "true";
+        setAccordionOpen(button, !isOpen);
+    });
+});
+
 /* 페이지별 이벤트 연결 */
 if (themeButton) themeButton.addEventListener("click", handleThemeClick);
 if (memoInput) memoInput.addEventListener("input", handleStudyMemoInput);
@@ -341,6 +452,7 @@ window.addEventListener("storage", (event) => {
 loadTheme();
 loadStudyMemo();
 loadStudyChecks();
+seedInitialNotes();
 updateFilterButtons();
 renderDynamicNotes();
 updateCurrentNav();

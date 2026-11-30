@@ -114,6 +114,31 @@
         </div>
     </section>
 
+    <section id="noteGuide" aria-labelledby="noteGuideTitle">
+        <h2 id="noteGuideTitle">자주 묻는 내용</h2>
+        <p>궁금한 항목을 선택하면 자세한 안내를 확인할 수 있습니다.</p>
+        <div class="accordion-list">
+            <article class="accordion-item">
+                <h3><button type="button" class="accordion-trigger" id="guideTrigger1" aria-expanded="false" aria-controls="guidePanel1">노트는 어디에 저장되나요?</button></h3>
+                <div class="accordion-panel" id="guidePanel1" role="region" aria-labelledby="guideTrigger1" hidden>
+                    <p>작성한 노트는 현재 브라우저의 localStorage에 저장됩니다. 같은 브라우저에서 하루노트를 다시 열면 저장된 내용을 확인할 수 있습니다.</p>
+                </div>
+            </article>
+            <article class="accordion-item">
+                <h3><button type="button" class="accordion-trigger" id="guideTrigger2" aria-expanded="false" aria-controls="guidePanel2">저장한 노트를 수정할 수 있나요?</button></h3>
+                <div class="accordion-panel" id="guidePanel2" role="region" aria-labelledby="guideTrigger2" hidden>
+                    <p>새 노트 작성 페이지에서 내용을 작성하고 저장할 수 있습니다. 저장된 노트 목록에서는 노트 내용을 확인하고 삭제할 수 있습니다.</p>
+                </div>
+            </article>
+            <article class="accordion-item">
+                <h3><button type="button" class="accordion-trigger" id="guideTrigger3" aria-expanded="false" aria-controls="guidePanel3">노트를 삭제하면 복구할 수 있나요?</button></h3>
+                <div class="accordion-panel" id="guidePanel3" role="region" aria-labelledby="guideTrigger3" hidden>
+                    <p>삭제한 노트는 브라우저 저장 공간에서도 제거되므로 복구할 수 없습니다. 삭제 전에 확인 창에서 노트 제목을 확인해 주세요.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
     <section id="howToUse">
         <h2>이용 방법</h2>
         <p>하루노트는 노트 작성부터 저장까지 순서대로 진행할 수 있습니다.</p>
@@ -163,6 +188,18 @@
         <button type="button" id="showAllNotesButton" class="show-all-button" hidden>전체 보기</button>
     </section>
 </main>
+
+<dialog id="deleteNoteDialog" class="confirm-dialog" aria-labelledby="deleteDialogTitle" aria-describedby="deleteDialogDescription">
+    <div class="dialog-content">
+        <h2 id="deleteDialogTitle">노트 삭제 확인</h2>
+        <p id="deleteDialogDescription">선택한 노트를 삭제할까요? 삭제한 내용은 복구할 수 없습니다.</p>
+        <p id="deleteTargetTitle" class="delete-target-title"></p>
+        <div class="dialog-actions">
+            <button type="button" id="cancelDeleteButton" class="button-secondary">취소</button>
+            <button type="button" id="confirmDeleteButton" class="button-danger">삭제하기</button>
+        </div>
+    </div>
+</dialog>
 
 <footer>
     <p>하루노트 | 학습 내용을 기록하고 관리하는 노트</p>
