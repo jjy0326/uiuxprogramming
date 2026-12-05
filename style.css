@@ -424,6 +424,61 @@ textarea {
     font-weight: 700;
 }
 
+/* 즐겨찾기 노트 */
+.favorite-note-section {
+    margin: 0 0 22px;
+    padding: 14px;
+    border: 1px solid #d5cf91;
+    border-radius: 8px;
+    background: rgba(246, 244, 189, 0.72);
+}
+
+.favorite-note-section h2 {
+    margin-top: 0;
+}
+
+.favorite-note-message {
+    min-height: 1.5em;
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+.note-favorite-button {
+    min-height: 38px;
+    margin: 6px 6px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #b9a34e;
+    border-radius: 5px;
+    background: #fff3b0;
+    color: #594718;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.note-favorite-button:hover {
+    background: #f5e58a;
+}
+
+.note-favorite-button:focus-visible {
+    outline: 3px solid #80651b;
+    outline-offset: 2px;
+}
+
+body.dark .favorite-note-section {
+    border-color: #77704b;
+    background: #292b39;
+}
+
+body.dark .note-favorite-button {
+    border-color: #a18c4e;
+    background: #4b432b;
+    color: #fff0b0;
+}
+
+body.dark .note-favorite-button:hover {
+    background: #625637;
+}
+
 /* 저장된 노트 */
 .note-list {
     display: grid;
