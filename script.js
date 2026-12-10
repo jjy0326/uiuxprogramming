@@ -11,7 +11,6 @@ const studyCompleteMessage = document.querySelector("#studyCompleteMessage");
 
 const DAILY_NOTES_KEY = "dailyNotes";
 const LEGACY_NOTES_KEY = "savedNotes";
-const FAVORITE_NOTES_KEY = "favoriteNotes";
 let selectedFilter = "all";
 
 function readStorage(key, defaultValue = null) {
@@ -173,8 +172,6 @@ window.addEventListener("hashchange", updateCurrentNav);
 
 /* 노트 목록, 필터, 삭제 및 결과 없음 안내 */
 const noteList = document.querySelector("#dynamicNoteList");
-const favoriteNoteList = document.querySelector("#favoriteNoteList");
-const favoriteNoteMessage = document.querySelector("#favoriteNoteMessage");
 const noteMessage = document.querySelector("#dynamicNoteMessage");
 const noteResultCount = document.querySelector("#noteResultCount");
 const filterButtons = Array.from(document.querySelectorAll(".filter-button"));
@@ -266,8 +263,6 @@ function deleteNote(note) {
         if (!Array.isArray(saved)) throw new Error("노트 목록 형식이 올바르지 않습니다.");
         const updated = saved.filter((item) => String(item.id) !== String(note.id));
         if (!writeStorage(key, JSON.stringify(updated))) throw new Error("저장 공간에 반영하지 못했습니다.");
-        const favoriteKey = getFavoriteKey(note);
-        saveFavoriteKeys(readFavoriteKeys().filter((item) => item !== favoriteKey));
         renderDynamicNotes();
         const activeFilter = filterButtons.find((button) => button.dataset.filter === selectedFilter);
         activeFilter?.focus();
@@ -333,85 +328,7 @@ function createDeleteButton(note) {
     return button;
 }
 
-function getFavoriteKey(note) {
-    return `${note.noteType}:${String(note.id)}`;
-}
-
-function readFavoriteKeys() {
-    try {
-        const saved = JSON.parse(readStorage(FAVORITE_NOTES_KEY, "[]"));
-        return Array.isArray(saved) ? saved.map(String) : [];
-    } catch (error) {
-        console.error("즐겨찾기 목록을 불러오지 못했습니다.", error);
-        return [];
-    }
-}
-
-function saveFavoriteKeys(keys) {
-    return writeStorage(FAVORITE_NOTES_KEY, JSON.stringify([...new Set(keys)]));
-}
-
-/* 기존 사용자의 즐겨찾기 데이터가 없을 때 첫 번째 노트를 기본 즐겨찾기로 등록합니다. */
-function seedFirstFavorite() {
-    if (readStorage(FAVORITE_NOTES_KEY, null) !== null) return;
-    try {
-        const notes = readNotes();
-        const firstDaily = notes.daily[0];
-        const firstLegacy = notes.legacy[0];
-        const firstNote = firstDaily
-            ? { ...firstDaily, noteType: "daily" }
-            : firstLegacy ? { ...firstLegacy, noteType: "legacy" } : null;
-        if (firstNote) saveFavoriteKeys([getFavoriteKey(firstNote)]);
-        else saveFavoriteKeys([]);
-    } catch (error) {
-        console.error("기본 즐겨찾기를 등록하지 못했습니다.", error);
-    }
-}
-
-function toggleFavorite(note) {
-    const key = getFavoriteKey(note);
-    const favorites = readFavoriteKeys();
-    const updated = favorites.includes(key)
-        ? favorites.filter((item) => item !== key)
-        : [...favorites, key];
-    if (!saveFavoriteKeys(updated)) {
-        showMessage(favoriteNoteMessage, "즐겨찾기 상태를 저장하지 못했습니다.", "is-error");
-        return;
-    }
-    renderDynamicNotes();
-}
-
-function createFavoriteButton(note) {
-    const isFavorite = readFavoriteKeys().includes(getFavoriteKey(note));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "note-favorite-button";
-    button.textContent = isFavorite ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기 추가";
-    button.setAttribute("aria-pressed", String(isFavorite));
-    button.setAttribute("aria-label", `${note.title || "제목 없는 노트"} ${isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}`);
-    button.addEventListener("click", () => toggleFavorite(note));
-    return button;
-}
-
-function renderFavoriteNotes(notes) {
-    if (!favoriteNoteList) return;
-    favoriteNoteList.replaceChildren();
-    const favoriteKeys = readFavoriteKeys();
-    const allNotes = [
-        ...notes.daily.map((note) => ({ ...note, noteType: "daily" })),
-        ...notes.legacy.map((note) => ({ ...note, noteType: "legacy", subject: "" }))
-    ];
-    const favorites = allNotes.filter((note) => favoriteKeys.includes(getFavoriteKey(note)));
-
-    if (favorites.length === 0) {
-        showMessage(favoriteNoteMessage, "즐겨찾기한 노트가 없습니다. 아래 저장된 노트에서 ☆ 버튼을 눌러 추가해 보세요.");
-        return;
-    }
-    showMessage(favoriteNoteMessage, `즐겨찾기 ${favorites.length}개`);
-    favorites.forEach((note) => favoriteNoteList.appendChild(createNoteCard(note, true)));
-}
-
-function createNoteCard(note, isFavoriteArea = false) {
+function createNoteCard(note) {
     const article = document.createElement("article");
     article.className = "note-item";
     const heading = document.createElement("h4");
@@ -443,7 +360,6 @@ function createNoteCard(note, isFavoriteArea = false) {
         date.textContent = note.updatedAt ? `최근 수정: ${note.updatedAt}` : "";
         article.append(content, date);
     }
-    article.appendChild(createFavoriteButton(note));
     article.appendChild(createDeleteButton(note));
     return article;
 }
@@ -462,7 +378,6 @@ function renderDynamicNotes() {
     }
 
     const allNotes = [...notes.daily, ...notes.legacy];
-    renderFavoriteNotes(notes);
     const visibleNotes = getFilteredNotes(notes);
 
     if (noteResultCount) {
@@ -531,14 +446,13 @@ window.addEventListener("pageshow", () => {
     updateCurrentNav();
 });
 window.addEventListener("storage", (event) => {
-    if ([DAILY_NOTES_KEY, LEGACY_NOTES_KEY, FAVORITE_NOTES_KEY].includes(event.key)) renderDynamicNotes();
+    if ([DAILY_NOTES_KEY, LEGACY_NOTES_KEY].includes(event.key)) renderDynamicNotes();
 });
 
 loadTheme();
 loadStudyMemo();
 loadStudyChecks();
 seedInitialNotes();
-seedFirstFavorite();
 updateFilterButtons();
 renderDynamicNotes();
 updateCurrentNav();

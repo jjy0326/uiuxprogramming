@@ -13,7 +13,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const previewButton = document.querySelector("#previewButton");
     const saveButton = document.querySelector("#newNoteSaveButton");
     const message = document.querySelector("#newNoteMessage");
+    const savedNotesLink = document.querySelector("#savedNotesLink");
     const STORAGE_KEY = "dailyNotes";
+    const DRAFT_STORAGE_KEY = "noteDraft";
+    const draftStatus = document.querySelector("#draftStatus");
 
     let sectionSequence = 1;
     let isSubmitting = false;
@@ -66,6 +69,81 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function setDraftStatus(text, type = "") {
+        if (!draftStatus) return;
+        draftStatus.textContent = text;
+        draftStatus.classList.remove("is-draft-saved", "is-draft-cleared", "is-draft-error");
+        if (type) draftStatus.classList.add(type);
+    }
+
+    function collectDraft() {
+        return {
+            title: titleInput.value,
+            subject: subjectSelect.value,
+            customSubject: customSubjectInput.value,
+            sections: getSections(),
+            updatedAt: new Date().toISOString()
+        };
+    }
+
+    function saveDraft() {
+        if (isSubmitting || isProgrammaticReset) return;
+        if (savedNotesLink) savedNotesLink.hidden = true;
+        try {
+            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(collectDraft()));
+            setDraftStatus("작성 중인 내용이 자동 저장되었습니다.", "is-draft-saved");
+        } catch (error) {
+            console.error("초안 자동 저장 실패:", error);
+            setDraftStatus("초안을 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.", "is-draft-error");
+        }
+    }
+
+    function clearDraft(messageText = "작성 중인 초안을 삭제했습니다.") {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+        setDraftStatus(messageText, "is-draft-cleared");
+    }
+
+    function restoreDraft() {
+        const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!rawDraft) return false;
+
+        try {
+            const draft = JSON.parse(rawDraft);
+            if (!draft || typeof draft !== "object") throw new Error("초안 데이터 형식 오류");
+
+            titleInput.value = typeof draft.title === "string" ? draft.title : "";
+            subjectSelect.value = typeof draft.subject === "string" ? draft.subject : "";
+            customSubjectInput.value = typeof draft.customSubject === "string" ? draft.customSubject : "";
+            updateSubjectArea();
+
+            const savedSections = Array.isArray(draft.sections) ? draft.sections.slice(0, 30) : [];
+            resetSections();
+            if (savedSections.length) {
+                sectionsContainer.replaceChildren();
+                sectionSequence = 0;
+                savedSections.forEach((section) => {
+                    createSection(
+                        typeof section.title === "string" ? section.title : "",
+                        typeof section.content === "string" ? section.content : ""
+                    );
+                });
+            }
+
+            updateCounter(titleInput, document.querySelector("#noteTitleCount"));
+            sectionsContainer.querySelectorAll(".note-section-item").forEach((item) => {
+                updateCounter(item.querySelector(".section-title"), item.querySelector(".section-title-count"));
+                updateCounter(item.querySelector(".section-content"), item.querySelector(".section-content-count"));
+            });
+            setDraftStatus("이전에 작성하던 초안을 복구했습니다. 이어서 작성할 수 있습니다.", "is-draft-saved");
+            return true;
+        } catch (error) {
+            console.error("초안 복구 실패:", error);
+            localStorage.removeItem(DRAFT_STORAGE_KEY);
+            setDraftStatus("저장된 초안을 읽지 못해 새 작성 화면을 열었습니다.", "is-draft-error");
+            return false;
+        }
+    }
+
     function createSection(title = "", content = "") {
         sectionSequence += 1;
         const idNumber = sectionSequence;
@@ -99,6 +177,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const focusTarget = nextItem?.querySelector(".section-title") || addButton;
             focusTarget.focus();
             showMessage("항목을 삭제했습니다. 다음 학습 항목으로 이동했습니다.", "is-saved");
+            saveDraft();
         });
 
         header.append(heading, deleteButton);
@@ -182,11 +261,13 @@ document.addEventListener("DOMContentLoaded", () => {
         titleField.addEventListener("input", () => {
             updateCounter(titleField, titleCount);
             setFieldState(titleField, titleError, "");
+            saveDraft();
         });
 
         contentField.addEventListener("input", () => {
             updateCounter(contentField, contentCount);
             setFieldState(contentField, contentError, "");
+            saveDraft();
         });
 
         updateSectionNumbers();
@@ -399,17 +480,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 notes.unshift(newNote);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+                localStorage.removeItem(DRAFT_STORAGE_KEY);
 
-                showMessage("노트 저장이 완료되었습니다. 메인 페이지의 저장된 노트에서 확인할 수 있습니다.", "is-saved");
+                showMessage("노트 저장이 완료되었습니다. 아래 버튼을 눌러 저장된 노트를 바로 확인할 수 있습니다.", "is-saved");
+                if (savedNotesLink) savedNotesLink.hidden = false;
                 isProgrammaticReset = true;
                 form.reset();
                 isProgrammaticReset = false;
                 updateSubjectArea();
                 resetSections();
                 clearValidation();
+                message.focus();
             } catch (error) {
                 console.error("노트 저장 실패:", error);
-                showMessage("저장에 실패했습니다. 입력 내용은 유지했으니 브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요.", "is-error");
+                showMessage("저장에 실패했습니다. 작성 내용은 그대로 남아 있습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.", "is-error");
+                message.focus();
             } finally {
                 isSubmitting = false;
                 saveButton.disabled = false;
@@ -428,6 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const newSection = createSection();
         newSection.querySelector(".section-title").focus();
+        saveDraft();
         showMessage("새 항목을 추가했습니다.", "is-saved");
     });
 
@@ -435,16 +521,24 @@ document.addEventListener("DOMContentLoaded", () => {
     subjectSelect.addEventListener("change", () => {
         updateSubjectArea();
         setFieldState(subjectSelect, document.querySelector("#noteSubjectError"), "");
+        saveDraft();
         showMessage("");
     });
 
     titleInput.addEventListener("input", () => {
         updateCounter(titleInput, document.querySelector("#noteTitleCount"));
         setFieldState(titleInput, document.querySelector("#noteTitleError"), "");
+        saveDraft();
     });
 
     customSubjectInput.addEventListener("input", () => {
         setFieldState(customSubjectInput, document.querySelector("#customSubjectError"), "");
+        saveDraft();
+    });
+
+    // 초기 HTML에 미리 작성된 첫 번째 항목과 동적으로 추가된 항목을 함께 감지합니다.
+    form.addEventListener("input", () => {
+        saveDraft();
     });
 
     form.addEventListener("submit", (event) => {
@@ -454,6 +548,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     form.addEventListener("reset", () => {
         const shouldAnnounceReset = !isProgrammaticReset;
+        if (shouldAnnounceReset) clearDraft("초안을 삭제하고 입력 내용을 초기화했습니다.");
         window.setTimeout(() => {
             updateSubjectArea();
             resetSections();
@@ -468,4 +563,5 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSubjectArea();
     updateCounter(titleInput, document.querySelector("#noteTitleCount"));
     updateSectionNumbers();
+    restoreDraft();
 });

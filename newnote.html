@@ -130,7 +130,9 @@
                 <button type="reset" id="newNoteResetButton">작성 내용 초기화</button>
             </div>
 
-            <p id="newNoteMessage" class="form-status" aria-live="polite" role="status"></p>
+            <p id="draftStatus" class="draft-status" role="status" aria-live="polite">입력 내용은 자동 저장되며, 새로고침하면 이어서 작성할 수 있습니다.</p>
+            <p id="newNoteMessage" class="form-status" aria-live="polite" role="status" tabindex="-1"></p>
+            <a id="savedNotesLink" class="saved-notes-link" href="index.html#noteListSection" hidden>저장된 노트 확인하기</a>
         </form>
     </section>
 

@@ -424,61 +424,6 @@ textarea {
     font-weight: 700;
 }
 
-/* 즐겨찾기 노트 */
-.favorite-note-section {
-    margin: 0 0 22px;
-    padding: 14px;
-    border: 1px solid #d5cf91;
-    border-radius: 8px;
-    background: rgba(246, 244, 189, 0.72);
-}
-
-.favorite-note-section h2 {
-    margin-top: 0;
-}
-
-.favorite-note-message {
-    min-height: 1.5em;
-    margin-bottom: 0;
-    font-size: 13px;
-}
-
-.note-favorite-button {
-    min-height: 38px;
-    margin: 6px 6px 0 0;
-    padding: 8px 12px;
-    border: 1px solid #b9a34e;
-    border-radius: 5px;
-    background: #fff3b0;
-    color: #594718;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.note-favorite-button:hover {
-    background: #f5e58a;
-}
-
-.note-favorite-button:focus-visible {
-    outline: 3px solid #80651b;
-    outline-offset: 2px;
-}
-
-body.dark .favorite-note-section {
-    border-color: #77704b;
-    background: #292b39;
-}
-
-body.dark .note-favorite-button {
-    border-color: #a18c4e;
-    background: #4b432b;
-    color: #fff0b0;
-}
-
-body.dark .note-favorite-button:hover {
-    background: #625637;
-}
-
 /* 저장된 노트 */
 .note-list {
     display: grid;
@@ -1410,4 +1355,88 @@ body.dark button:focus-visible, body.dark a:focus-visible, body.dark input:focus
     .dialog-content { padding: 14px; }
     .dialog-actions { flex-direction: column-reverse; }
     .dialog-actions button { width: 100%; }
+}
+
+/* 작성 중인 노트 초안 자동 저장 상태 */
+.draft-status {
+    margin: 8px 0 4px;
+    padding: 9px 12px;
+    border: 1px solid #d5cf91;
+    border-radius: 6px;
+    background: #f6f4bd;
+    color: #4a4735;
+    font-size: 13px;
+}
+
+.draft-status.is-draft-saved {
+    border-color: #8da982;
+    color: #285b31;
+}
+
+.draft-status.is-draft-cleared {
+    border-color: #b7a96c;
+}
+
+.draft-status.is-draft-error {
+    border-color: #b66b61;
+    color: #8a261d;
+}
+
+body.dark .draft-status {
+    border-color: #77704b;
+    background: #363744;
+    color: #f4f4f8;
+}
+
+body.dark .draft-status.is-draft-saved {
+    color: #a9e5a5;
+}
+
+body.dark .draft-status.is-draft-error {
+    color: #ffb4a6;
+}
+
+
+/* 14주차 저장 결과 확인 개선 */
+#newNoteForm .saved-notes-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    min-height: 42px;
+    margin-top: 8px;
+    padding: 9px 16px;
+    border: 1px solid #77704b;
+    border-radius: 7px;
+    background: #eeecb0;
+    color: #39351f;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#newNoteForm .saved-notes-link:hover {
+    background: #e4df91;
+    text-decoration: underline;
+}
+
+#newNoteForm .saved-notes-link[hidden] {
+    display: none;
+}
+
+#newNoteForm .form-status:focus {
+    outline: 3px solid var(--ui-focus);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+body.dark #newNoteForm .saved-notes-link {
+    border-color: #aaa071;
+    background: #363744;
+    color: #f4f4f8;
+}
+
+@media (max-width: 600px) {
+    #newNoteForm .saved-notes-link {
+        width: 100%;
+    }
 }
