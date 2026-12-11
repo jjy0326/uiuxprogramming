@@ -175,7 +175,7 @@ window.addEventListener("hashchange", updateCurrentNav);
 const noteList = document.querySelector("#dynamicNoteList");
 const noteMessage = document.querySelector("#dynamicNoteMessage");
 const noteResultCount = document.querySelector("#noteResultCount");
-const filterButtons = Array.from(document.querySelectorAll(".filter-button"));
+const filterButtons = Array.from(document.querySelectorAll(".filter-button[data-filter]"));
 const noteSearch = document.querySelector("#noteSearch");
 let searchTerm = new URLSearchParams(location.search).get("q") || "";
 let notesExpanded = false;

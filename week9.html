@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>노트 상세 보기 | 하루노트</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+    <script src="note.js" defer></script>
+</head>
+<body data-note-id="harunote-course-week09-form">
+<a class="skip-link" href="#top">본문 바로가기</a>
+<header>
+    <button type="button" id="themeButton" class="theme-button">테마 변경</button>
+    <h1>노트 상세 보기</h1>
+    <p>저장한 학습 내용을 다시 확인하세요.</p>
+</header>
+<main id="top" tabindex="-1">
+    <section aria-labelledby="detailHeading">
+        <div class="note-create-link"><a id="backToNotes" href="index.html#noteListSection">← 노트 목록으로 돌아가기</a></div>
+        <h2 id="detailHeading">저장된 노트</h2>
+        <p id="detailMessage" role="status"></p>
+        <article id="noteDetail" class="note-item note-detail" hidden></article>
+        <div class="note-create-link"><a href="newnote.html">+ 새 노트 작성</a></div>
+    </section>
+</main>
+<footer><p>하루노트 | 학습 내용을 기록하고 관리하는 노트</p></footer>
+</body>
+</html>
