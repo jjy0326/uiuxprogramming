@@ -15,7 +15,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const message = document.querySelector("#newNoteMessage");
     const savedNotesLink = document.querySelector("#savedNotesLink");
     const STORAGE_KEY = "dailyNotes";
-    const DRAFT_STORAGE_KEY = "noteDraft";
+    const editParams = new URLSearchParams(location.search);
+    const editId = editParams.get("id");
+    const editType = editParams.get("type");
+    const editing = editId !== null;
+    const DRAFT_STORAGE_KEY = editing ? `noteEditDraft:${editType}:${editId}` : "noteDraft";
+    const backParams = new URLSearchParams({filter: editParams.get("filter") || "all", q: editParams.get("q") || ""});
+    const backUrl = `index.html?${backParams}#noteListSection`;
+    let originalNote = null;
     const draftStatus = document.querySelector("#draftStatus");
 
     let sectionSequence = 1;
@@ -478,10 +485,31 @@ document.addEventListener("DOMContentLoaded", () => {
                     date: new Date().toLocaleString("ko-KR")
                 };
 
-                notes.unshift(newNote);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+                if (editing) {
+                    const key = editType === "legacy" ? LEGACY_NOTES_KEY : STORAGE_KEY;
+                    const existing = JSON.parse(localStorage.getItem(key) || "[]");
+                    const index = existing.findIndex(note => String(note.id) === editId);
+                    if (index < 0) throw new Error("수정할 노트가 없습니다.");
+                    const old = existing[index];
+                    existing[index] = {...old, ...newNote, id: old.id, date: old.date || newNote.date, updatedAt: new Date().toISOString()};
+                    if (editType === "legacy") {
+                        existing[index].content = newNote.sections.map(section => `${section.title}\n${section.content}`).join("\n\n");
+                    }
+                    localStorage.setItem(key, JSON.stringify(existing));
+                } else {
+                    notes.unshift(newNote);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+                }
                 localStorage.removeItem(DRAFT_STORAGE_KEY);
 
+                if (editing) {
+                    savedNotesLink.href = `note.html?${new URLSearchParams({id: editId, type: editType, filter: backParams.get("filter"), q: backParams.get("q")})}`;
+                    savedNotesLink.textContent = "수정된 노트 확인하기";
+                    savedNotesLink.hidden = false;
+                    showMessage("노트 수정이 완료되었습니다. 아래 링크에서 결과를 확인하세요.", "is-saved");
+                    message.focus();
+                    return;
+                }
                 showMessage("노트 저장이 완료되었습니다. 아래 버튼을 눌러 저장된 노트를 바로 확인할 수 있습니다.", "is-saved");
                 if (savedNotesLink) savedNotesLink.hidden = false;
                 isProgrammaticReset = true;
@@ -498,7 +526,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } finally {
                 isSubmitting = false;
                 saveButton.disabled = false;
-                saveButton.textContent = "노트 저장";
+                saveButton.textContent = editing ? "수정 저장" : "노트 저장";
             }
         }, 350);
     }
@@ -563,5 +591,32 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSubjectArea();
     updateCounter(titleInput, document.querySelector("#noteTitleCount"));
     updateSectionNumbers();
-    restoreDraft();
+    if (editing) {
+        document.title = "노트 수정 | 하루노트";
+        document.querySelector("header h1").textContent = "노트 수정";
+        saveButton.textContent = "수정 저장";
+        const cancel = document.querySelector("#newNoteResetButton");
+        cancel.type = "button";
+        cancel.textContent = "수정 취소";
+        cancel.addEventListener("click", () => { localStorage.removeItem(DRAFT_STORAGE_KEY); location.href = backUrl; });
+        document.querySelector("main nav a").href = backUrl;
+        try {
+            if (!["daily", "legacy"].includes(editType)) throw new Error("잘못된 노트 유형");
+            originalNote = readNotes()[editType].find(note => String(note.id) === editId);
+            if (!originalNote) throw new Error("노트 없음");
+            titleInput.value = originalNote.title || "";
+            const subject = originalNote.subject || "";
+            if (Array.from(subjectSelect.options).some(option => option.value === subject) && subject !== "기타") subjectSelect.value = subject;
+            else { subjectSelect.value = "기타"; customSubjectInput.value = subject; }
+            updateSubjectArea();
+            sectionsContainer.replaceChildren(); sectionSequence = 0;
+            const sections = Array.isArray(originalNote.sections) && originalNote.sections.length ? originalNote.sections : [{title: "학습 내용", content: originalNote.content || ""}];
+            sections.forEach(section => createSection(section.title, section.content));
+            updateCounter(titleInput, document.querySelector("#noteTitleCount"));
+            restoreDraft();
+        } catch (error) {
+            showMessage("수정할 노트를 찾을 수 없습니다. 목록으로 돌아가 주세요.", "is-error");
+            form.querySelectorAll("input, select, textarea, button").forEach(element => { if (element !== cancel) element.disabled = true; });
+        }
+    } else restoreDraft();
 });

@@ -127,7 +127,7 @@
             <article class="accordion-item">
                 <h3><button type="button" class="accordion-trigger" id="guideTrigger2" aria-expanded="false" aria-controls="guidePanel2">저장한 노트를 수정할 수 있나요?</button></h3>
                 <div class="accordion-panel" id="guidePanel2" role="region" aria-labelledby="guideTrigger2" hidden>
-                    <p>새 노트 작성 페이지에서 내용을 작성하고 저장할 수 있습니다. 저장된 노트 목록에서는 노트 내용을 확인하고 삭제할 수 있습니다.</p>
+                    <p>새 노트 작성 페이지에서 내용을 작성하고 저장할 수 있습니다. 저장된 노트 목록에서 검색, 상세 보기, 수정 및 삭제를 할 수 있습니다.</p>
                 </div>
             </article>
             <article class="accordion-item">
@@ -182,7 +182,14 @@
             </div>
             <p id="noteResultCount" class="result-count" aria-live="polite">전체 노트 0개</p>
         </div>
-        <h3>내가 작성한 노트</h3>
+        <div class="note-list-toolbar">
+            <h3>내가 작성한 노트</h3>
+            <div class="note-expand-actions" role="group" aria-label="노트 내용 표시">
+                <button type="button" id="expandNotes" class="filter-button" aria-pressed="false">전체 펼치기</button>
+                <button type="button" id="collapseNotes" class="filter-button is-active" aria-pressed="true">전체 접기</button>
+            </div>
+        </div>
+        <div class="note-search"><label for="noteSearch">노트 검색</label><input type="search" id="noteSearch" placeholder="제목, 주제, 내용 검색"><button type="button" id="clearNoteSearch" class="filter-button">초기화</button></div>
         <div id="dynamicNoteList" class="note-list"></div>
         <p id="dynamicNoteMessage" aria-live="polite"></p>
         <button type="button" id="showAllNotesButton" class="show-all-button" hidden>전체 보기</button>

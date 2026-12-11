@@ -11,7 +11,8 @@ const studyCompleteMessage = document.querySelector("#studyCompleteMessage");
 
 const DAILY_NOTES_KEY = "dailyNotes";
 const LEGACY_NOTES_KEY = "savedNotes";
-let selectedFilter = "all";
+const requestedFilter = new URLSearchParams(location.search).get("filter");
+let selectedFilter = ["all", "subject", "no-subject"].includes(requestedFilter) ? requestedFilter : "all";
 
 function readStorage(key, defaultValue = null) {
     try {
@@ -175,6 +176,10 @@ const noteList = document.querySelector("#dynamicNoteList");
 const noteMessage = document.querySelector("#dynamicNoteMessage");
 const noteResultCount = document.querySelector("#noteResultCount");
 const filterButtons = Array.from(document.querySelectorAll(".filter-button"));
+const noteSearch = document.querySelector("#noteSearch");
+let searchTerm = new URLSearchParams(location.search).get("q") || "";
+let notesExpanded = false;
+if (noteSearch) noteSearch.value = searchTerm;
 const showAllNotesButton = document.querySelector("#showAllNotesButton");
 
 /* 첫 방문 기본 노트: 저장 키가 아직 없을 때만 1회 등록합니다.
@@ -229,6 +234,128 @@ function seedInitialNotes() {
     writeStorage(DAILY_NOTES_KEY, JSON.stringify(initialNotes));
 }
 
+
+/* 4~14주차 교안 기반 추가 학습 노트:
+   기존 사용자의 노트를 유지하면서 각 노트 ID가 없을 때만 추가합니다. */
+function seedCourseSummaryNotes() {
+    if (readStorage("harunoteCourseSeedV1") === "done") return;
+    const courseNotes = [
+        {
+            id: "harunote-course-week04-responsive",
+            title: "화면 크기에 따라 레이아웃 재구성하기",
+            subject: "4주차 · HTML / CSS",
+            date: "2026-12-11",
+            sections: [
+                { title: "뷰포트와 유연한 크기", content: "head에 viewport 메타 태그를 추가해 모바일 실제 화면 너비를 기준으로 표시한다. width: 100%와 max-width를 함께 사용하면 좁은 화면에서는 줄어들고 넓은 화면에서는 최대 크기를 유지한다." },
+                { title: "Grid와 Flexbox", content: "CSS Grid의 repeat(auto-fit, minmax(260px, 1fr))를 사용하면 화면 너비에 따라 열을 자동 조정할 수 있다. 기존 flex-wrap 대신 Grid로 기능 카드 배치를 구성할 수 있다." },
+                { title: "768px 미디어 쿼리", content: "@media (max-width: 768px)에서 내비게이션, 기능 카드, 입력 폼을 세로 1열로 배치하고 버튼 높이는 최소 48px를 확보한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week05-javascript",
+            title: "JavaScript로 사용자 행동에 반응하기",
+            subject: "5주차 · JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "스크립트 연결과 DOM 선택", content: "script.js를 body 닫기 태그 직전에 연결하면 DOM 생성 후 실행된다. document.querySelector('#id')로 폼, 입력창, 버튼, 안내 문구 요소를 선택한다." },
+                { title: "변수와 조건문", content: "재할당하지 않는 요소에는 const, 상태가 변하는 값에는 let을 사용한다. === 연산자로 값과 자료형을 엄격하게 비교한다." },
+                { title: "폼 제출 이벤트", content: "form의 submit 이벤트에서 event.preventDefault()로 기본 새로고침을 막는다. textContent, classList.add(), disabled 등을 이용해 화면 상태를 갱신한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week06-events",
+            title: "이벤트 처리와 동적 UI 구현",
+            subject: "6주차 · JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "상황별 이벤트", content: "버튼 클릭은 click, 실시간 텍스트 입력은 input, 체크박스나 선택 확정은 change, 폼 제출은 submit 이벤트를 사용한다." },
+                { title: "상태 피드백", content: "textContent로 안내 문구를 바꾸고 classList의 add, remove, toggle로 스타일 클래스를 제어한다. disabled와 aria-live='polite'를 함께 활용한다." },
+                { title: "탭 UI", content: "querySelectorAll()과 forEach()로 탭 버튼과 패널을 선택한다. 기존 is-active, aria-selected, hidden 상태를 초기화한 뒤 event.currentTarget의 data-target에 해당하는 패널만 표시한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week07-userflow",
+            title: "사용자 흐름과 인터랙션 시나리오",
+            subject: "7주차 · JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "5단계 사용자 과업", content: "대표 사용자 흐름은 진입 → 정보 입력 → 방식 선택 → 내용 확인 → 완료의 순서로 구성한다." },
+                { title: "단계 전환과 입력 검증", content: "showStep()에서 steps.forEach()와 hidden 속성으로 현재 단계만 표시한다. trim()으로 빈 값을 검사하고 role='alert'와 has-error 클래스로 오류를 알린 뒤 focus()로 초점을 이동한다." },
+                { title: "상태 유지와 초기화", content: "이전 단계로 돌아가거나 확인 팝업에서 취소하면 입력값을 유지한다. 다시 시작을 선택하면 모든 입력값과 오류 상태를 초기화한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week09-form",
+            title: "폼 UI와 입력 경험 설계",
+            subject: "9주차 · HTML / JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "폼 접근성 구조", content: "label의 for와 input의 id를 연결한다. aria-describedby로 도움말과 오류 메시지를 연결하고 form novalidate를 사용해 직접 검증한다." },
+                { title: "실시간 입력 피드백", content: "input 이벤트에서 value.length로 현재 글자 수를 표시하고 조건 충족 여부에 따라 is-valid 클래스를 적용한다." },
+                { title: "검증과 제출 상태", content: "검증 로직을 별도 함수로 분리하고 첫 오류 위치로 초점을 이동한다. 저장 중에는 버튼을 disabled로 설정하고 aria-busy를 적용해 중복 제출을 막으며, 실패하면 입력값을 유지한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week10-navigation",
+            title: "내비게이션 UI와 정보 탐색",
+            subject: "10주차 · HTML / JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "내비게이션과 현재 위치", content: "nav와 ul, li, a 요소로 메뉴를 구성한다. hashchange 이벤트에서 is-current 클래스와 aria-current='page'를 현재 위치에 맞게 동기화한다." },
+                { title: "목록 필터링과 빈 상태", content: "getVisiblePlans()로 상태(all, active, cancelled)에 맞는 데이터만 필터링한다. 결과가 0개이면 emptyState 안내 문구를 표시한다." },
+                { title: "반응형 접이식 메뉴", content: "좁은 화면에서는 menu-toggle 버튼으로 is-open 클래스와 aria-expanded를 전환한다. 메뉴 링크를 누르면 메뉴가 자동으로 닫히게 한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week11-accessibility",
+            title: "웹 접근성",
+            subject: "11주차 · HTML / CSS",
+            date: "2026-12-11",
+            sections: [
+                { title: "시각적 단서와 대체 텍스트", content: "선택 상태를 색상만으로 표현하지 않고 굵기와 밑줄을 함께 사용한다. 의미 있는 이미지에는 구체적인 alt 속성을 작성한다." },
+                { title: "동적 제목과 버튼 이름", content: "메뉴 이동 시 document.title을 갱신한다. 아이콘 버튼에는 aria-label을 제공하고 숨겨진 입력 요소는 disabled 처리해 Tab 순서에서 제외한다." },
+                { title: "키보드 내비게이션", content: "본문 바로가기 링크와 명확한 :focus-visible 외곽선을 제공한다. Escape 키로 모바일 메뉴를 닫고 토글 버튼으로 초점을 돌려준다." }
+            ]
+        },
+        {
+            id: "harunote-course-week12-components",
+            title: "UI 컴포넌트와 반복 가능한 인터페이스 구조",
+            subject: "12주차 · HTML / CSS / JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "디자인 토큰", content: ":root에 --blue, --ink, --muted 등의 공통 색상 변수를 정의해 라이트·다크 모드에서 일관되게 관리한다." },
+                { title: "컴포넌트 규칙", content: "기본 클래스(.button), 변형 클래스(.button-primary), 상태 선택자(:checked, :focus-visible)를 사용해 UI 규칙을 통일한다." },
+                { title: "반응형 탐색과 카드 생성", content: "901px 이상에서는 왼쪽 250px 사이드바를 사용하고 601~900px 및 모바일에서는 상단 접이식 메뉴로 전환한다. createPlanCard()로 카드를 생성하고 data-action과 data-id로 동작을 구분한다." }
+            ]
+        },
+        {
+            id: "harunote-course-week14-usability",
+            title: "사용성 개선과 웹페이지 완성",
+            subject: "14주차 · JavaScript",
+            date: "2026-12-11",
+            sections: [
+                { title: "초점 및 목록 표시 버그 수정", content: "'처음부터 입력하기'를 누르면 titleInput.focus()로 입력창에 초점을 이동한다. 저장 성공 후 currentFilter를 active로 바꾸고 필터 버튼의 is-active와 aria-pressed 상태를 동기화해 새 카드가 바로 보이게 한다." },
+                { title: "좁은 화면 점검", content: "390px 화면에서 가로 스크롤이나 버튼 잘림 없이 세로 흐름으로 조작할 수 있는지 확인한다." },
+                { title: "키보드·오류·복구 점검", content: "Tab과 Shift+Tab만으로 입력과 저장이 가능한지, 초점 테두리가 보이는지 확인한다. 빈 값 오류, 새로고침 후 작성 데이터 복원, 저장 실패 후 재시도 경로를 점검하고 README에 기록한다." }
+            ]
+        }
+    ];
+
+    try {
+        const stored = JSON.parse(readStorage(DAILY_NOTES_KEY, "[]"));
+        if (!Array.isArray(stored)) throw new Error("저장된 노트 목록 형식이 올바르지 않습니다.");
+        const existingIds = new Set(stored.map((note) => String(note.id)));
+        const missingNotes = courseNotes.filter((note) => !existingIds.has(note.id));
+        if (missingNotes.length === 0) { writeStorage("harunoteCourseSeedV1", "done"); return; }
+        const updated = [...stored, ...missingNotes];
+        if (!writeStorage(DAILY_NOTES_KEY, JSON.stringify(updated))) {
+            console.error("교안 요약 노트를 추가하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");
+        } else { writeStorage("harunoteCourseSeedV1", "done"); }
+    } catch (error) {
+        console.error("교안 요약 노트를 추가하지 못했습니다.", error);
+    }
+}
+
 function readNotes() {
     const daily = JSON.parse(readStorage(DAILY_NOTES_KEY, "[]"));
     const legacy = JSON.parse(readStorage(LEGACY_NOTES_KEY, "[]"));
@@ -251,9 +378,12 @@ function getFilteredNotes(notes) {
         ...notes.daily.map((note) => ({ ...note, noteType: "daily" })),
         ...notes.legacy.map((note) => ({ ...note, noteType: "legacy", subject: "" }))
     ];
-    if (selectedFilter === "subject") return combined.filter((note) => Boolean(String(note.subject || "").trim()));
-    if (selectedFilter === "no-subject") return combined.filter((note) => !String(note.subject || "").trim());
-    return combined;
+    return combined.filter(note => {
+        const hasSubject = Boolean(String(note.subject || "").trim());
+        if (selectedFilter === "subject" && !hasSubject || selectedFilter === "no-subject" && hasSubject) return false;
+        const text = [note.title, note.subject, note.content, ...(Array.isArray(note.sections) ? note.sections.flatMap(section => [section.title, section.content]) : [])].join(" ").toLowerCase();
+        return searchTerm.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
+    });
 }
 
 function deleteNote(note) {
@@ -331,36 +461,32 @@ function createDeleteButton(note) {
 function createNoteCard(note) {
     const article = document.createElement("article");
     article.className = "note-item";
+    article.classList.toggle("is-collapsed", !notesExpanded);
     const heading = document.createElement("h4");
-    heading.textContent = note.title || "제목 없는 노트";
-    article.appendChild(heading);
-
-    if (note.noteType === "daily") {
-        const subject = document.createElement("p");
-        subject.textContent = note.subject ? `수업 주제: ${note.subject}` : "수업 주제 없음";
-        const date = document.createElement("small");
-        date.textContent = note.date ? `저장일: ${note.date}` : "";
-        const sectionList = document.createElement("ol");
-        sectionList.className = "saved-note-sections";
-        (Array.isArray(note.sections) ? note.sections : []).forEach((section, index) => {
-            const item = document.createElement("li");
-            const sectionTitle = document.createElement("strong");
-            const sectionContent = document.createElement("p");
-            sectionTitle.textContent = `${index + 1}. ${section.title || "항목"}`;
-            sectionContent.textContent = section.content || "";
-            item.append(sectionTitle, sectionContent);
-            sectionList.appendChild(item);
-        });
-        article.append(subject, date, sectionList);
-    } else {
-        const content = document.createElement("p");
-        content.className = "note-preview";
-        content.textContent = note.content || "";
-        const date = document.createElement("small");
-        date.textContent = note.updatedAt ? `최근 수정: ${note.updatedAt}` : "";
-        article.append(content, date);
-    }
-    article.appendChild(createDeleteButton(note));
+    const link = document.createElement("a");
+    const params = new URLSearchParams({ id: String(note.id), type: note.noteType, filter: selectedFilter, q: searchTerm });
+    link.href = `note.html?${params}`;
+    link.className = "note-title-link";
+    link.textContent = note.title || "제목 없는 노트";
+    heading.appendChild(link);
+    const actions = document.createElement("div");
+    actions.className = "note-buttons";
+    const view = document.createElement("a");
+    view.href = link.href;
+    view.className = "note-view-link";
+    view.textContent = "내용 보기";
+    view.setAttribute("aria-label", `${link.textContent} 내용 보기`);
+    const edit = document.createElement("a");
+    edit.href = `newnote.html?${params}`;
+    edit.className = "note-view-link";
+    edit.textContent = "노트 수정";
+    edit.setAttribute("aria-label", `${link.textContent} 노트 수정`);
+    actions.append(view, edit, createDeleteButton(note));
+    const details = document.createElement("div");
+    details.className = "note-card-details";
+    details.hidden = !notesExpanded;
+    details.append(actions);
+    article.append(heading, details);
     return article;
 }
 
@@ -391,7 +517,7 @@ function renderDynamicNotes() {
     }
 
     if (visibleNotes.length === 0) {
-        showMessage(noteMessage, "선택한 조건에 해당하는 노트가 없습니다. 전체 보기로 모든 노트를 확인할 수 있습니다.");
+        showMessage(noteMessage, "검색 또는 필터 조건에 해당하는 노트가 없습니다. 검색어를 바꾸거나 전체 보기를 눌러 주세요.");
         if (showAllNotesButton) showAllNotesButton.hidden = false;
         return;
     }
@@ -412,11 +538,30 @@ filterButtons.forEach((button) => {
 if (showAllNotesButton) {
     showAllNotesButton.addEventListener("click", () => {
         selectedFilter = "all";
+        searchTerm = "";
+        if (noteSearch) noteSearch.value = "";
         updateFilterButtons();
         renderDynamicNotes();
         filterButtons.find((button) => button.dataset.filter === "all")?.focus();
     });
 }
+
+noteSearch?.addEventListener("input", () => { searchTerm = noteSearch.value; renderDynamicNotes(); });
+document.querySelector("#clearNoteSearch")?.addEventListener("click", () => { searchTerm = ""; noteSearch.value = ""; renderDynamicNotes(); noteSearch.focus(); });
+function setNotesExpanded(value) {
+    notesExpanded = value;
+    document.querySelectorAll("#dynamicNoteList .note-item").forEach(card => {
+        card.classList.toggle("is-collapsed", !value);
+        card.querySelector(".note-card-details").hidden = !value;
+    });
+    for (const [id, active] of [["expandNotes", value], ["collapseNotes", !value]]) {
+        const button = document.getElementById(id);
+        button?.setAttribute("aria-pressed", String(active));
+        button?.classList.toggle("is-active", active);
+    }
+}
+document.querySelector("#expandNotes")?.addEventListener("click", () => setNotesExpanded(true));
+document.querySelector("#collapseNotes")?.addEventListener("click", () => setNotesExpanded(false));
 
 /* 아코디언: 버튼의 aria-expanded와 패널 표시 상태를 함께 변경 */
 function setAccordionOpen(button, isOpen) {
@@ -453,6 +598,7 @@ loadTheme();
 loadStudyMemo();
 loadStudyChecks();
 seedInitialNotes();
+seedCourseSummaryNotes();
 updateFilterButtons();
 renderDynamicNotes();
 updateCurrentNav();

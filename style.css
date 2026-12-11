@@ -1440,3 +1440,28 @@ body.dark #newNoteForm .saved-notes-link {
         width: 100%;
     }
 }
+
+/* 노트 상세 보기: 기존 노트 카드와 테마를 재사용 */
+.note-title-link { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+.note-view-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 12px; border: 1px solid currentColor; border-radius: 5px; color: inherit; font-size: 12px; text-decoration: none; }
+.note-view-link:hover { text-decoration: underline; }
+.note-detail { padding: 16px; overflow-wrap: anywhere; }
+.note-detail h3 { font-size: 20px; }
+.note-detail p { font-size: 14px; line-height: 1.7; }
+.note-detail .saved-note-sections { padding-left: 24px; }
+.note-detail .saved-note-sections li { margin-top: 16px; }
+
+/* 노트 검색 및 전체 펼침 */
+.note-list-toolbar, .note-expand-actions, .note-search { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.note-list-toolbar { justify-content:space-between; }
+.note-search { margin: 10px 0 16px; }
+.note-search input { flex: 1 1 180px; max-width: 360px; min-width:0; padding:10px; border:1px solid currentColor; border-radius:5px; background:transparent; color:inherit; font:inherit; }
+.note-search button, .note-expand-actions button { min-height:44px; }
+.note-buttons { flex-wrap:wrap; }
+@media(max-width:600px) { .note-search input { max-width:100%; } .note-search label { flex-basis:100%; } }
+
+/* 접힌 노트는 제목만 표시 */
+.note-card-details[hidden] { display: none; }
+#dynamicNoteList .note-item.is-collapsed { padding: 4px 10px; }
+#dynamicNoteList .note-item.is-collapsed h4 { margin: 0; }
+#dynamicNoteList .note-item.is-collapsed .note-title-link { display: flex; align-items: center; min-height: 36px; }
